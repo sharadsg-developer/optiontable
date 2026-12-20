@@ -691,4 +691,4 @@ async function startServer() {
   });
 }
 
-startServer();
+export default app;\n\n// Vercel imports this module as a serverless handler. Start a listener only for local/self-hosted use.\nif (!process.env['VERCEL']) {\n  startServer();\n}
