@@ -80,7 +80,7 @@ export function getAppUrl(): string {
   const configured = process.env['APP_URL'];
   const vercelUrl = process.env['VERCEL_URL'];
   const raw = configured || (vercelUrl ? `https://${vercelUrl}` : 'http://localhost:3000');
-  return raw.replace(/\\/+$/, '');
+  return raw.replace(/\/+$/, '');
 }
 
 export function getExpectedOrigin(): string {
