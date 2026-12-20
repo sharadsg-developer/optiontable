@@ -2,7 +2,7 @@ name: Validate Vercel build
 
 on:
   push:
-    branches: [main, vercel-deployment]
+    branches: [main, vercel-deployment, vercel-one-shot-hardening]
   pull_request:
     branches: [main]
 
@@ -12,11 +12,17 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: bun install --frozen-lockfile
       - name: Type-check
         run: bun run lint
       - name: Build production assets
         run: bun run build
+      - name: Smoke-test Vercel Express runtime
+        run: bun run smoke:vercel
