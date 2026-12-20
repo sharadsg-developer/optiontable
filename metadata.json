@@ -1,0 +1,6 @@
+{
+  "name": "Option Table",
+  "description": "Nifty F&O volatility scanner and option strategy evaluation engine powered by Fyers API v3.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
