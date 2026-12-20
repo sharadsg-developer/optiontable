@@ -674,6 +674,14 @@ app.get('/api/scan/stream', async (req, res) => {
   }
 });
 
+function serveProductionAssets() {
+  const distPath = path.resolve(process.cwd(), 'dist');
+  app.use(express.static(distPath));
+  app.get(/.*/, (_req, res) => {
+    res.sendFile(path.join(distPath, 'index.html'));
+  });
+}
+
 async function startServer() {
   const port = Number(process.env['PORT'] || 3000);
   if (process.env['NODE_ENV'] !== 'production') {
@@ -684,11 +692,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get(/.*/, (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
+    serveProductionAssets();
   }
 
   app.listen(port, '0.0.0.0', () => {
@@ -696,7 +700,11 @@ async function startServer() {
   });
 }
 
-if (!process.env['VERCEL']) {
+if (process.env['VERCEL']) {
+  // Vercel invokes the exported Express app directly; it does not run app.listen().
+  // Include dist/** in the function bundle so Express can serve the Vite build.
+  serveProductionAssets();
+} else {
   startServer();
 }
 
