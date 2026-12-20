@@ -38,5 +38,5 @@ Keep the Fyers redirect URI configured in the Fyers developer console consistent
 
 - OAuth state, temporary credentials, and the Fyers access token are stored in authenticated, encrypted, short-lived cookies rather than process memory. This allows different serverless invocations to validate the same browser session.
 - Stateless logout clears the browser cookie; it does not revoke the Fyers token at the broker.
-- The live scanner uses Server-Sent Events. Vercel function duration and response-streaming limits apply; a full-universe scan may need to be split into smaller user-triggered batches if it exceeds the configured function duration.
+- The live scanner uses Server-Sent Events. The API function is configured for up to 300 seconds, which is the current Hobby-plan maximum with Fluid compute. Streaming still ends when the function reaches that limit; a full-universe scan may need to be split into smaller user-triggered batches if it exceeds the limit.
 - `/healthz` reports whether the required session secret is configured.
