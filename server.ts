@@ -48,15 +48,15 @@ app.use(cookieParser());
 
 const BASE_COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: true,
-  sameSite: 'none' as const,
+  secure: process.env['NODE_ENV'] === 'production',
+  sameSite: (process.env['NODE_ENV'] === 'production' ? 'none' : 'lax') as 'none' | 'lax',
   path: '/',
 };
 
 const STATE_COOKIE_BASE = {
   httpOnly: true,
-  secure: true,
-  sameSite: 'none' as const,
+  secure: process.env['NODE_ENV'] === 'production',
+  sameSite: (process.env['NODE_ENV'] === 'production' ? 'none' : 'lax') as 'none' | 'lax',
   path: '/auth/callback',
 };
 
@@ -90,6 +90,13 @@ function maskAppId(appId: string): string | undefined {
   if (appId.length <= 4) return appId;
   return `${appId.slice(0, 4)}••••${appId.slice(-4)}`;
 }
+
+app.get('/healthz', (_req, res) => {
+  res.json({
+    status: 'ok',
+    sessionSecurityConfigured: (process.env['APP_SESSION_SECRET'] || '').trim().length >= 32,
+  });
+});
 
 app.get('/api/auth/status', (req, res) => {
   const envCreds = getEnvFyersCredentials();
@@ -283,14 +290,13 @@ app.post('/api/auth/exchange-code', async (req, res) => {
 
   try {
     const { accessToken, userName } = await exchangeFyersAuthCode(authCode, appId, secretId);
-    const sessionId = crypto.randomBytes(32).toString('hex');
-    saveSessionToken(sessionId, appId, accessToken, userName);
+    const sessionCookie = saveSessionToken(appId, accessToken, userName);
 
     const credSid = req.cookies?.[CRED_COOKIE_NAME] as string | undefined;
     deletePendingCredentials(credSid);
     res.clearCookie(CRED_COOKIE_NAME, BASE_COOKIE_OPTIONS);
 
-    res.cookie(SESSION_COOKIE_NAME, sessionId, {
+    res.cookie(SESSION_COOKIE_NAME, sessionCookie, {
       ...BASE_COOKIE_OPTIONS,
       maxAge: 24 * 60 * 60 * 1000,
     });
@@ -339,10 +345,9 @@ app.get(['/auth/callback', '/auth/callback/'], async (req, res) => {
 
   try {
     const { accessToken, userName } = await exchangeFyersAuthCode(authCode, appId, secretId);
-    const sessionId = crypto.randomBytes(32).toString('hex');
-    saveSessionToken(sessionId, appId, accessToken, userName);
+    const sessionCookie = saveSessionToken(appId, accessToken, userName);
 
-    res.cookie(SESSION_COOKIE_NAME, sessionId, {
+    res.cookie(SESSION_COOKIE_NAME, sessionCookie, {
       ...BASE_COOKIE_OPTIONS,
       maxAge: 24 * 60 * 60 * 1000,
     });
@@ -679,7 +684,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve(import.meta.dirname, 'dist');
+    const distPath = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distPath));
     app.get(/.*/, (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
@@ -691,4 +696,8 @@ async function startServer() {
   });
 }
 
-startServer();
+if (!process.env['VERCEL']) {
+  startServer();
+}
+
+export default app;
